@@ -1,0 +1,17 @@
+{
+  "Group": "com.freakyhydra",
+  "Name": "CodaPermissions",
+  "Version": "0.1.0",
+  "Main": "com.freakyhydra.coda.permissions.CodaPermissionsPlugin",
+  "Description": "Coda Permissions - Permission management for Hytale servers",
+  "ServerVersion": "0.5.7",
+  "Authors": [
+    {
+      "Name": "FreakyHydra"
+    }
+  ],
+  "Dependencies": {
+    "com.freakyhydra:CodaCore": "0.1.0"
+  },
+  "OptionalDependencies": {}
+}

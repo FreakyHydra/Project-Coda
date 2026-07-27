@@ -1,0 +1,15 @@
+.gradle/
+build/
+.idea/
+*.iml
+out/
+.DS_Store
+Thumbs.db
+local.properties
+
+# Hytale server directory (dev/test only)
+server/
+
+# Hytale credentials
+*.key
+.hytale-downloader-credentials.json
