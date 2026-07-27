@@ -4,7 +4,7 @@
   "Version": "0.1.0",
   "Main": "com.freakyhydra.coda.core.CodaCorePlugin",
   "Description": "Coda Core - Required runtime parent for all Coda modules",
-  "ServerVersion": "0.5.7",
+  "ServerVersion": "=0.5.7",
   "Authors": [
     {
       "Name": "FreakyHydra"

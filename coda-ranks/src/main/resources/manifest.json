@@ -4,15 +4,15 @@
   "Version": "0.1.0",
   "Main": "com.freakyhydra.coda.ranks.CodaRanksPlugin",
   "Description": "Coda Ranks - Rank management with prefixes, colors, and inheritance",
-  "ServerVersion": "0.5.7",
+  "ServerVersion": "=0.5.7",
   "Authors": [
     {
       "Name": "FreakyHydra"
     }
   ],
   "Dependencies": {
-    "com.freakyhydra:CodaCore": "0.1.0",
-    "com.freakyhydra:CodaPermissions": "0.1.0"
+    "com.freakyhydra:CodaCore": "=0.1.0",
+    "com.freakyhydra:CodaPermissions": "=0.1.0"
   },
   "OptionalDependencies": {}
 }
