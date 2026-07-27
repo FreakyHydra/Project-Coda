@@ -18,5 +18,6 @@ include(
     "coda-api",
     "coda-core",
     "coda-permissions",
-    "coda-ranks"
+    "coda-ranks",
+    "coda-homes"
 )
