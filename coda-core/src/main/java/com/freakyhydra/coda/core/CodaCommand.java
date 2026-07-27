@@ -134,14 +134,9 @@ public class CodaCommand extends AbstractCommand {
     private void handlePlugins(CommandContext ctx) {
         List<PluginBase> allPlugins = PluginManager.get().getPlugins();
 
-        // Separate Coda plugins from others
+        // Only show custom plugins (not Hytale built-in)
         var codaPlugins = allPlugins.stream()
             .filter(p -> p.getIdentifier().getGroup().equals("com.freakyhydra"))
-            .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName()))
-            .toList();
-
-        var hytalePlugins = allPlugins.stream()
-            .filter(p -> p.getIdentifier().getGroup().equals("Hytale"))
             .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName()))
             .toList();
 
@@ -151,10 +146,12 @@ public class CodaCommand extends AbstractCommand {
             .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName()))
             .toList();
 
+        int customCount = codaPlugins.size() + otherPlugins.size();
+
         ctx.sender().sendMessage(Message.raw(""));
         ctx.sender().sendMessage(
-            Message.raw("  ⚡ Server Plugins").color("#65D66E").bold(true)
-                .insert(Message.raw(" (" + allPlugins.size() + " total)").color("#888888"))
+            Message.raw("  ⚡ Custom Plugins").color("#65D66E").bold(true)
+                .insert(Message.raw(" (" + customCount + ")").color("#888888"))
         );
         ctx.sender().sendMessage(Message.raw("  ═══════════════════════════════════════").color("#555555"));
 
@@ -184,17 +181,11 @@ public class CodaCommand extends AbstractCommand {
             }
         }
 
-        // Hytale built-in section (collapsed)
-        if (!hytalePlugins.isEmpty()) {
+        if (customCount == 0) {
             ctx.sender().sendMessage(Message.raw(""));
             ctx.sender().sendMessage(
-                Message.raw("  ◆ HYTALE").color("#55AAAA").bold(true)
-                    .insert(Message.raw(" (" + hytalePlugins.size() + " built-in)").color("#888888"))
+                Message.raw("  No custom plugins installed.").color("#888888").italic(true)
             );
-            ctx.sender().sendMessage(Message.raw("  ─────────────────────────────").color("#555555"));
-            for (PluginBase p : hytalePlugins) {
-                sendPluginEntry(ctx, p, "#55AAAA");
-            }
         }
 
         ctx.sender().sendMessage(Message.raw(""));
@@ -202,13 +193,11 @@ public class CodaCommand extends AbstractCommand {
             Message.raw("  ═══════════════════════════════════════").color("#555555")
         );
         ctx.sender().sendMessage(
-            Message.raw("  " + allPlugins.size() + " plugins loaded").color("#888888")
+            Message.raw("  " + customCount + " custom").color("#888888")
                 .insert(Message.raw(" • ").color("#555555"))
                 .insert(Message.raw(codaPlugins.size() + " Coda").color("#65D66E"))
                 .insert(Message.raw(" • ").color("#555555"))
                 .insert(Message.raw(otherPlugins.size() + " third-party").color("#FFAA00"))
-                .insert(Message.raw(" • ").color("#555555"))
-                .insert(Message.raw(hytalePlugins.size() + " built-in").color("#55AAAA"))
         );
         ctx.sender().sendMessage(Message.raw(""));
     }
