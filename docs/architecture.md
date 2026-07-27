@@ -8,54 +8,104 @@ Coda is a modular Hytale server-plugin series built as a Gradle multi-project mo
 
 ```
 coda/
-├── coda-api/          # Public API library (no Hytale dependencies)
-├── coda-core/         # Required runtime parent plugin
-├── coda-permissions/  # Permission management
-├── coda-ranks/        # Rank management
+├── coda-api/          # Public API library (compile-time only, no Hytale deps)
+├── coda-core/         # Required runtime parent plugin (bundles coda-api)
+├── coda-permissions/  # Permission management (requires coda-core)
+├── coda-ranks/        # Rank management (requires coda-core + coda-permissions)
 └── docs/              # Documentation
 ```
 
 ## Dependency Model
 
 ```
-                    ┌─────────────┐
-                    │  coda-api   │  (compile-time library)
-                    │  (library)  │
-                    └──────┬──────┘
-                           │
-              ┌────────────┼────────────┐
-              │            │            │
-              ▼            ▼            ▼
-        ┌──────────┐ ┌──────────┐ ┌──────────┐
-        │coda-core │ │coda-perm-│ │coda-ranks│
-        │ (plugin) │ │issions   │ │ (plugin) │
-        │          │ │ (plugin) │ │          │
-        └──────────┘ └────┬─────┘ └────┬─────┘
-                          │            │
-                          └─────┬──────┘
-                                │
-                     (ranks requires permissions)
+coda-core (no Coda runtime deps)
+└── coda-permissions (requires coda-core)
+    └── coda-ranks (requires coda-core + coda-permissions)
 ```
 
-## Packaging Strategy
+## Classloader Architecture (Critical Design)
 
-- **coda-api**: Builds a plain library JAR. Not installed on the server. Used only at compile time by other modules.
-- **coda-core**: Plugin JAR installed in `mods/`. Required by all other modules. Exposes the Coda API implementation.
-- **coda-permissions**: Plugin JAR installed in `mods/`. Depends on `coda-core` at runtime.
-- **coda-ranks**: Plugin JAR installed in `mods/`. Depends on `coda-core` and `coda-permissions` at runtime.
+### Hytale PluginClassLoader Delegation Order
 
-Each plugin JAR is self-contained and does not include copies of `coda-api` classes. The Hytale plugin loader resolves cross-plugin dependencies at runtime.
+For normal plugins loaded from `mods/`:
+
+```
+1. Server classpath (HytaleServer.jar + JDK)
+2. Own plugin JAR
+3. Bridge classloader:
+   a. Declared Dependencies (manifest.json)
+   b. OptionalDependencies
+   c. All other loaded plugins
+```
+
+**Key rule:** Own JAR is checked BEFORE the bridge. If a class exists in both your JAR and a dependency's JAR, your copy wins.
+
+### The Problem We Solved
+
+If coda-permissions embeds its own copy of `CodaAPI` in its JAR:
+
+1. coda-core loads, initializes its `CodaAPI` instance
+2. coda-permissions loads, its own `CodaAPI` class (different `Class` object)
+3. `CodaAPI.getInstance()` in permissions → **different class**, not initialized → crash
+
+### The Solution
+
+**Only coda-core bundles coda-api classes** in its JAR. All other modules use `compileOnly`:
+
+| Module | coda-api in JAR? | How it gets API classes |
+|--------|-----------------|----------------------|
+| coda-core | **Yes** (bundled) | Own JAR |
+| coda-permissions | **No** | Bridge → coda-core |
+| coda-ranks | **No** | Bridge → coda-core |
+
+The bridge classloader resolves `CodaAPI` from coda-core's classloader. One `Class` object, one static instance, shared by all plugins.
+
+### Gradle Configuration
+
+```kotlin
+// coda-core: bundles API
+implementation(project(":coda-api"))
+// + zipTree bundling in jar task
+
+// coda-permissions, coda-ranks: compile-time only
+compileOnly(project(":coda-api"))
+compileOnly(project(":coda-core"))
+// NO zipTree bundling
+```
 
 ## API-First Design
 
 All cross-module communication goes through `coda-api` interfaces:
 
-- `CodaAPI` - singleton access point
-- `ServiceRegistry` - service registration and lookup
-- `PermissionService` - permission operations
-- `RankService` - rank operations
+- `CodaAPI` — singleton access point (initialized by coda-core)
+- `ServiceRegistry` — service registration and lookup
+- `PermissionService` — permission operations
+- `RankService` — rank operations
 
-No module accesses another module's implementation classes directly. This keeps modules replaceable and testable.
+No module accesses another module's implementation classes directly.
+
+## Service Registration
+
+Services are registered during plugin `setup()`:
+
+```java
+// coda-core setup():
+CodaAPI.initialize(serviceRegistry);
+
+// coda-permissions setup():
+registry.register(PermissionService.class, permissionService);
+
+// coda-ranks setup():
+registry.register(RankService.class, rankService);
+```
+
+Other plugins access services via:
+
+```java
+PermissionService perms = CodaAPI.getInstance()
+    .getServiceRegistry()
+    .requireService(PermissionService.class);
+```
 
 ## Data Storage
 
@@ -83,38 +133,32 @@ All file writes go through `AtomicFileHelper`:
 2. Atomically move the temp file over the target
 3. Delete temp file on failure
 
-This prevents data corruption from partial writes.
-
 ### Backups
 
 Backups are created before destructive operations (e.g., rank deletion).
 
-## Service Registration
+## Plugin Manifests
 
-Services are registered during plugin `setup()`:
+Each plugin has a `manifest.json` in `src/main/resources/`:
 
-```java
-// In coda-core setup():
-CodaAPI.initialize(serviceRegistry);
-
-// In coda-permissions setup():
-registry.register(PermissionService.class, permissionService);
-
-// In coda-ranks setup():
-registry.register(RankService.class, rankService);
+```json
+{
+  "Group": "com.freakyhydra",
+  "Name": "CodaPermissions",
+  "Version": "0.1.0",
+  "Main": "com.freakyhydra.coda.permissions.CodaPermissionsPlugin",
+  "ServerVersion": "0.5.7",
+  "Dependencies": {
+    "com.freakyhydra:CodaCore": "0.1.0"
+  },
+  "OptionalDependencies": {}
+}
 ```
 
-Other plugins access services via:
-
-```java
-PermissionService perms = CodaAPI.getInstance()
-    .getServiceRegistry()
-    .requireService(PermissionService.class);
-```
-
-## Event System
-
-Custom Coda events implement `CodaEvent` interface for cross-module communication. Events are fired through the service layer.
+**Dependency format:** `"Group:Name"` (with colon). Declaring a dependency ensures:
+- Correct load order (dependencies load first)
+- Bridge classloader gives dependency classes priority
+- Hard failure if required dependency is missing
 
 ## Testing
 

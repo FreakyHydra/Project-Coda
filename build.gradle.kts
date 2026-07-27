@@ -1,4 +1,26 @@
 import java.io.File
+import java.util.Properties
+
+// Load local.properties if it exists (machine-specific, not committed)
+val localProps = Properties().apply {
+    val localFile = rootProject.file("local.properties")
+    if (localFile.exists()) {
+        localFile.inputStream().use { load(it) }
+    }
+}
+
+fun localProp(key: String): String {
+    return localProps.getProperty(key)
+        ?: providers.gradleProperty(key).orNull
+        ?: throw GradleException(
+            "Missing required property '$key'. " +
+            "Copy local.properties.example to local.properties and fill in your local paths."
+        )
+}
+
+// Expose to subprojects
+rootProject.extra["hytaleServerJar"] = localProp("hytaleServerJar")
+rootProject.extra["serverModsPath"] = localProp("serverModsPath")
 
 plugins {
     id("java-library")
@@ -59,7 +81,7 @@ tasks.register("deployToServer") {
     dependsOn(subprojects.filter { it.name != "coda-api" }.map { "${it.path}:build" })
 
     doLast {
-        val modsDir = File(rootProject.property("serverModsPath") as String)
+        val modsDir = File(rootProject.extra["serverModsPath"] as String)
         modsDir.mkdirs()
 
         subprojects.filter { it.name != "coda-api" }.forEach { sub ->

@@ -1,14 +1,18 @@
 dependencies {
-    compileOnly(files(rootProject.property("hytaleServerJar") as String))
-    implementation(project(":coda-api"))
-    implementation(project(":coda-core"))
-    implementation(project(":coda-permissions"))
+    compileOnly(files(rootProject.extra["hytaleServerJar"] as String))
+
+    // compileOnly: classes come from coda-core at runtime via bridge classloader
+    compileOnly(project(":coda-api"))
+    compileOnly(project(":coda-core"))
+    compileOnly(project(":coda-permissions"))
+
+    // Tests need these on the JVM classpath
+    testImplementation(project(":coda-api"))
+    testImplementation(project(":coda-core"))
 }
 
 tasks.named<Jar>("jar") {
     archiveBaseName.set("coda-ranks")
-    dependsOn(":coda-api:jar")
-    from(zipTree(project(":coda-api").layout.buildDirectory.file("libs/coda-api-0.1.0.jar").get().asFile)) {
-        exclude("META-INF/MANIFEST.MF")
-    }
+    // Do NOT bundle coda-api here.
+    // coda-core provides the single shared copy via Hytale's bridge classloader.
 }

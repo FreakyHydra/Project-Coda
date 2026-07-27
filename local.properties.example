@@ -1,0 +1,10 @@
+# Copy this file to local.properties and fill in your local paths.
+# local.properties is git-ignored and must never be committed.
+
+# Path to the Hytale server JAR (used as compileOnly dependency)
+# Example: C:/Users/YourName/AppData/Roaming/Hytale/install/release/package/game/latest/Server/HytaleServer.jar
+hytaleServerJar = /path/to/HytaleServer.jar
+
+# Path to the local development server mods directory (used by deployToServer task)
+# Example: D:/Projects/coda/server/mods
+serverModsPath = /path/to/server/mods
