@@ -5,7 +5,7 @@ import com.freakyhydra.coda.api.ModuleInfo;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.command.system.AbstractCommand;
 import com.hypixel.hytale.server.core.command.system.CommandContext;
-import com.hypixel.hytale.server.core.command.system.arguments.system.OptionalArg;
+import com.hypixel.hytale.server.core.command.system.arguments.system.DefaultArg;
 import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes;
 import com.hypixel.hytale.server.core.plugin.PluginBase;
 import com.hypixel.hytale.server.core.plugin.PluginManager;
@@ -15,23 +15,19 @@ import java.util.concurrent.CompletableFuture;
 public class CodaCommand extends AbstractCommand {
 
     private final CodaCorePlugin plugin;
-    private final OptionalArg<String> subcommandArg;
+    private final DefaultArg<String> subcommandArg;
 
     public CodaCommand(CodaCorePlugin plugin) {
         super("coda", "Coda server management command");
         this.plugin = plugin;
-        this.subcommandArg = withOptionalArg("subcommand", "Subcommand to run", ArgTypes.STRING);
+        this.subcommandArg = withDefaultArg("subcommand", "Subcommand to run", ArgTypes.STRING, "help", "Show help");
     }
 
     @Override
     protected CompletableFuture<Void> execute(CommandContext context) {
-        if (!context.provided(subcommandArg)) {
-            sendHelp(context);
-            return CompletableFuture.completedFuture(null);
-        }
-
         String sub = context.get(subcommandArg).toLowerCase();
         switch (sub) {
+            case "help" -> sendHelp(context);
             case "version" -> handleVersion(context);
             case "modules" -> handleModules(context);
             case "plugins" -> handlePlugins(context);
